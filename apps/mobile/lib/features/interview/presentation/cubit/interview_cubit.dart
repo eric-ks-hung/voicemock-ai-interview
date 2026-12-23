@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:voicemock/core/audio/audio_focus_service.dart';
 import 'package:voicemock/core/audio/playback_service.dart';
 import 'package:voicemock/core/audio/recording_service.dart';
+import 'package:voicemock/core/config/environment.dart';
 import 'package:voicemock/core/http/exceptions.dart';
 import 'package:voicemock/core/models/models.dart';
 import 'package:voicemock/core/models/session_diagnostics.dart';
@@ -29,7 +30,7 @@ class InterviewCubit extends Cubit<InterviewState> {
     required String sessionId,
     required String sessionToken,
     required AudioFocusService audioFocusService,
-    String apiBaseUrl = 'http://localhost:8080',
+    String apiBaseUrl = Environment.hosted,
     PlaybackService? playbackService,
     PermissionService? permissionService,
     int questionNumber = 1,

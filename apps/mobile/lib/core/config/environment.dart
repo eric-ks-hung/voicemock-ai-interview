@@ -1,17 +1,14 @@
 /// Environment configuration for different deployment flavors.
 abstract class Environment {
-  /// Development environment (local backend).
-  /// For physical device, use host machine's IP address (e.g., 192.168.84.52).
-  /// Android emulator uses 10.0.2.2 to access host machine's localhost.
-  /// Development environment (local backend).
-  static const String development = 'http://localhost:8000';
+  /// Hosted VoiceMock API behind nginx on this origin.
+  static const String hosted = 'https://voicemock.sigl.com.cn';
 
+  /// Development environment.
+  static const String development = hosted;
 
   /// Staging environment.
-  static const String staging = 'https://voicemock-staging.onrender.com';
+  static const String staging = hosted;
 
   /// Production environment.
-  static const String production = 'https://voicemock.onrender.com';
-
-  /// Current environment base URL (defaults to development).
+  static const String production = hosted;
 }
