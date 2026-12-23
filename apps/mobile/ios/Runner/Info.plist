@@ -54,5 +54,7 @@
 		<true/>
 		<key>UIStatusBarHidden</key>
 		<false/>
+		<key>NSMicrophoneUsageDescription</key>
+		<string>VoiceMock needs the microphone to record your interview answers.</string>
 	</dict>
 </plist>
