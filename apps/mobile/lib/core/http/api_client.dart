@@ -2,6 +2,7 @@ import 'dart:developer';
 
 import 'package:dio/dio.dart';
 import 'package:uuid/uuid.dart';
+import 'package:voicemock/core/config/environment.dart';
 import 'package:voicemock/core/http/exceptions.dart';
 import 'package:voicemock/core/models/models.dart';
 
@@ -18,6 +19,8 @@ class ApiClient {
           headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
+            if (Environment.clientApiKey.isNotEmpty)
+              'X-Client-Key': Environment.clientApiKey,
           },
         ),
       ) {

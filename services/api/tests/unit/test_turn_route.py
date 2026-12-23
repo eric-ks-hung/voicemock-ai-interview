@@ -99,7 +99,10 @@ def test_submit_turn_success(client, mock_session, mock_turn_result, mock_app):
     with patch("src.api.routes.turn.process_turn", new=mock_process_turn):
         files = {"audio": ("test.webm", b"fake_audio_data", "audio/webm")}
         data = {"session_id": "test-session-123"}
-        headers = {"Authorization": "Bearer test_token"}
+        headers = {
+            "Authorization": "Bearer test_token",
+            "X-Client-Key": "test-client-key-do-not-use-in-production",
+        }
 
         response = client.post("/turn", files=files, data=data, headers=headers)
 
@@ -142,7 +145,10 @@ def test_submit_turn_invalid_token(client, mock_app):
 
     files = {"audio": ("test.webm", b"fake_audio_data", "audio/webm")}
     data = {"session_id": "test-session-123"}
-    headers = {"Authorization": "Bearer invalid_token"}
+    headers = {
+        "Authorization": "Bearer invalid_token",
+        "X-Client-Key": "test-client-key-do-not-use-in-production",
+    }
 
     response = client.post("/turn", files=files, data=data, headers=headers)
 
@@ -174,7 +180,10 @@ def test_submit_turn_session_not_found(client, mock_app):
 
     files = {"audio": ("test.webm", b"fake_audio_data", "audio/webm")}
     data = {"session_id": "test-session-123"}
-    headers = {"Authorization": "Bearer test_token"}
+    headers = {
+        "Authorization": "Bearer test_token",
+        "X-Client-Key": "test-client-key-do-not-use-in-production",
+    }
 
     response = client.post("/turn", files=files, data=data, headers=headers)
 
@@ -203,7 +212,10 @@ def test_submit_turn_empty_audio_file(client, mock_session, mock_app):
 
     files = {"audio": ("test.webm", b"", "audio/webm")}  # Empty audio
     data = {"session_id": "test-session-123"}
-    headers = {"Authorization": "Bearer test_token"}
+    headers = {
+        "Authorization": "Bearer test_token",
+        "X-Client-Key": "test-client-key-do-not-use-in-production",
+    }
 
     response = client.post("/turn", files=files, data=data, headers=headers)
 
@@ -255,7 +267,10 @@ def test_submit_turn_stt_error(client, mock_session, mock_app):
     with patch("src.api.routes.turn.process_turn", new=mock_process_turn_error):
         files = {"audio": ("test.webm", b"fake_audio_data", "audio/webm")}
         data = {"session_id": "test-session-123"}
-        headers = {"Authorization": "Bearer test_token"}
+        headers = {
+            "Authorization": "Bearer test_token",
+            "X-Client-Key": "test-client-key-do-not-use-in-production",
+        }
 
         response = client.post("/turn", files=files, data=data, headers=headers)
 
@@ -310,7 +325,10 @@ def test_submit_turn_stt_rate_limit_error(client, mock_session, mock_app):
     with patch("src.api.routes.turn.process_turn", new=mock_process_turn_error):
         files = {"audio": ("test.webm", b"fake_audio_data", "audio/webm")}
         data = {"session_id": "test-session-123"}
-        headers = {"Authorization": "Bearer test_token"}
+        headers = {
+            "Authorization": "Bearer test_token",
+            "X-Client-Key": "test-client-key-do-not-use-in-production",
+        }
 
         response = client.post("/turn", files=files, data=data, headers=headers)
 
@@ -365,7 +383,10 @@ def test_submit_turn_llm_rate_limit_error(client, mock_session, mock_app):
     with patch("src.api.routes.turn.process_turn", new=mock_process_turn_error):
         files = {"audio": ("test.webm", b"fake_audio_data", "audio/webm")}
         data = {"session_id": "test-session-123"}
-        headers = {"Authorization": "Bearer test_token"}
+        headers = {
+            "Authorization": "Bearer test_token",
+            "X-Client-Key": "test-client-key-do-not-use-in-production",
+        }
 
         response = client.post("/turn", files=files, data=data, headers=headers)
 
@@ -420,7 +441,10 @@ def test_submit_turn_llm_content_filter_error(client, mock_session, mock_app):
     with patch("src.api.routes.turn.process_turn", new=mock_process_turn_error):
         files = {"audio": ("test.webm", b"fake_audio_data", "audio/webm")}
         data = {"session_id": "test-session-123"}
-        headers = {"Authorization": "Bearer test_token"}
+        headers = {
+            "Authorization": "Bearer test_token",
+            "X-Client-Key": "test-client-key-do-not-use-in-production",
+        }
 
         response = client.post("/turn", files=files, data=data, headers=headers)
 
@@ -475,7 +499,10 @@ def test_submit_turn_content_refused_error(client, mock_session, mock_app):
     with patch("src.api.routes.turn.process_turn", new=mock_process_turn_error):
         files = {"audio": ("test.webm", b"fake_audio_data", "audio/webm")}
         data = {"session_id": "test-session-123"}
-        headers = {"Authorization": "Bearer test_token"}
+        headers = {
+            "Authorization": "Bearer test_token",
+            "X-Client-Key": "test-client-key-do-not-use-in-production",
+        }
 
         response = client.post("/turn", files=files, data=data, headers=headers)
 
@@ -531,7 +558,10 @@ def test_submit_turn_empty_transcript_error(client, mock_session, mock_app):
     with patch("src.api.routes.turn.process_turn", new=mock_process_turn_error):
         files = {"audio": ("test.webm", b"fake_audio_data", "audio/webm")}
         data = {"session_id": "test-session-123"}
-        headers = {"Authorization": "Bearer test_token"}
+        headers = {
+            "Authorization": "Bearer test_token",
+            "X-Client-Key": "test-client-key-do-not-use-in-production",
+        }
 
         response = client.post("/turn", files=files, data=data, headers=headers)
 
@@ -586,7 +616,10 @@ def test_submit_turn_returns_session_summary_on_final_turn(
     with patch("src.api.routes.turn.process_turn", new=mock_process_turn):
         files = {"audio": ("test.webm", b"fake_audio_data", "audio/webm")}
         data = {"session_id": "test-session-123"}
-        headers = {"Authorization": "Bearer test_token"}
+        headers = {
+            "Authorization": "Bearer test_token",
+            "X-Client-Key": "test-client-key-do-not-use-in-production",
+        }
 
         response = client.post("/turn", files=files, data=data, headers=headers)
 

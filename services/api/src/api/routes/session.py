@@ -2,6 +2,8 @@
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, Response
 
+from src.api.dependencies.abuse import rate_limit_session_start, require_client_key
+
 from src.api.dependencies import RequestContext, get_request_context
 from src.api.dependencies.shared_services import (
     get_session_store,
@@ -19,6 +21,7 @@ from src.api.models import (
 )
 from src.security import SessionTokenService
 from src.services import SessionStore, TTSCache, generate_opening_prompt
+from src.settings.config import get_settings
 
 
 router = APIRouter(tags=["Session Management"])
@@ -36,7 +39,9 @@ async def start_session(
     ctx: RequestContext = Depends(get_request_context),
     session_store: SessionStore = Depends(get_session_store),
     token_service: SessionTokenService = Depends(get_token_service),
-) -> SessionStartResponse:
+    _: None = Depends(require_client_key),
+    __: None = Depends(rate_limit_session_start),
+) -> SessionStartResponse | Response:
     """
     Start a new interview session.
 
@@ -54,6 +59,24 @@ async def start_session(
     **Errors:**
     - 422: Invalid request body (missing fields, invalid difficulty, etc.)
     """
+    session_store.cleanup_expired_sessions()
+    settings = get_settings()
+    if session_store.count_sessions() >= settings.max_sessions:
+        return Response(
+            content=ApiEnvelope(
+                data=None,
+                error=ApiError(
+                    stage="unknown",
+                    code="session_capacity",
+                    message_safe="The service is at session capacity. Please try again later.",
+                    retryable=True,
+                ),
+                request_id=ctx.request_id,
+            ).model_dump_json(),
+            status_code=503,
+            media_type="application/json",
+        )
+
     # Create session
     session = session_store.create_session(request)
 
@@ -96,6 +119,7 @@ async def delete_session(
     session_store: SessionStore = Depends(get_session_store),
     token_service: SessionTokenService = Depends(get_token_service),
     tts_cache: TTSCache = Depends(get_tts_cache),
+    _: None = Depends(require_client_key),
 ) -> DeleteSessionResponse | Response:
     """Delete session artifacts for a valid session/token pair."""
     if authorization is None:

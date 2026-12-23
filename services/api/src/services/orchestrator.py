@@ -273,7 +273,7 @@ async def process_turn(
 
             # Store in cache and set URL
             if request_id:
-                tts_cache.store(request_id, audio_bytes_result)
+                tts_cache.store(request_id, audio_bytes_result, session.session_id)
                 tts_audio_url = f"/tts/{request_id}"
 
         except (TTSAuthError, TTSBadRequestError) as e:

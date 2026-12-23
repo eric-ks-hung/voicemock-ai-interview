@@ -114,6 +114,11 @@ class SessionStore:
                 return True
             return False
 
+    def count_sessions(self) -> int:
+        """Return the number of sessions currently stored."""
+        with self._lock:
+            return len(self._sessions)
+
     def cleanup_expired_sessions(self) -> int:
         """
         Remove sessions that have exceeded their TTL.

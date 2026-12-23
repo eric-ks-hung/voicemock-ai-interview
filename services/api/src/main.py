@@ -18,6 +18,7 @@ from starlette.middleware.cors import CORSMiddleware
 
 from src.api.models import ApiEnvelope, ApiError
 from src.api.routes import health, session, turn, tts
+from src.settings.config import get_settings
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -27,6 +28,9 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan handler for startup/shutdown events."""
     # Startup
+    settings = get_settings()
+    if not settings.debug and not settings.client_api_key:
+        raise RuntimeError("CLIENT_API_KEY must be set when DEBUG is false")
     logger.info("VoiceMock API starting up...")
     yield
     # Shutdown
@@ -35,21 +39,32 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
+    settings = get_settings()
+    docs_url = "/docs" if settings.debug else None
+    redoc_url = "/redoc" if settings.debug else None
+    openapi_url = "/openapi.json" if settings.debug else None
     app = FastAPI(
         title="VoiceMock AI Interview Coach API",
         description="Backend API for VoiceMock voice interview coaching application",
         version="0.1.0",
         lifespan=lifespan,
+        docs_url=docs_url,
+        redoc_url=redoc_url,
+        openapi_url=openapi_url,
     )
 
-    # CORS middleware - allowing all origins for development
-    # TODO: [SECURITY] Restrict origins in production from ["*"] to specific domains
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
-        allow_credentials=True,
+        allow_origins=["https://voicemock.sigl.com.cn"],
+        allow_credentials=False,
         allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
-        allow_headers=["Content-Type", "X-Session-Token"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "X-Client-Key",
+            "X-Request-ID",
+            "X-Session-Token",
+        ],
     )
 
     # Request ID middleware
@@ -71,7 +86,14 @@ def create_app() -> FastAPI:
         request_id = getattr(request.state, "request_id", str(uuid.uuid4()))
 
         # Map status code to stage/code
-        code = "not_found" if exc.status_code == 404 else "http_error"
+        if exc.status_code == 404:
+            code = "not_found"
+        elif exc.status_code == 401:
+            code = "invalid_client_key"
+        elif exc.status_code == 429:
+            code = "rate_limited"
+        else:
+            code = "http_error"
 
         error_response = ApiEnvelope(
             data=None,
@@ -79,15 +101,18 @@ def create_app() -> FastAPI:
                 stage="unknown",  # Acts as routing layer error
                 code=code,
                 message_safe=str(exc.detail),
-                retryable=False,
+                retryable=exc.status_code == 429,
                 details={"status_code": exc.status_code},
             ),
             request_id=request_id,
         )
+        headers = {"X-Request-ID": request_id}
+        if exc.headers:
+            headers.update(exc.headers)
         return JSONResponse(
             status_code=exc.status_code,
             content=error_response.model_dump(),
-            headers={"X-Request-ID": request_id},
+            headers=headers,
         )
 
     # Validation Error Handler (422)

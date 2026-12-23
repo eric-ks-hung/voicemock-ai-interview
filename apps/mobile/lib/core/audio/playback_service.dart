@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart' as ja;
+import 'package:voicemock/core/config/environment.dart';
 
 sealed class PlaybackEvent {
   const PlaybackEvent();
@@ -74,6 +75,8 @@ class PlaybackService {
       final headers = <String, String>{
         if (bearerToken != null && bearerToken.isNotEmpty)
           'Authorization': 'Bearer $bearerToken',
+        if (Environment.clientApiKey.isNotEmpty)
+          'X-Client-Key': Environment.clientApiKey,
       };
 
       final session = await AudioSession.instance;

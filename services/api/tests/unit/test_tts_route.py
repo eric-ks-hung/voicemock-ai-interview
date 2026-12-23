@@ -70,7 +70,10 @@ def test_fetch_tts_audio_success(client, mock_audio_bytes, mock_app):
     mock_app.dependency_overrides[get_token_service] = lambda: mock_token_service
     mock_app.dependency_overrides[get_tts_cache] = lambda: mock_tts_cache
 
-    headers = {"Authorization": "Bearer valid_token"}
+    headers = {
+        "Authorization": "Bearer valid_token",
+        "X-Client-Key": "test-client-key-do-not-use-in-production",
+    }
     response = client.get("/tts/test-request-id", headers=headers)
 
     assert response.status_code == 200
@@ -80,7 +83,9 @@ def test_fetch_tts_audio_success(client, mock_audio_bytes, mock_app):
     assert response.headers["X-Request-ID"] == "test-request-id-tts"
 
     # Verify cache was queried
-    mock_tts_cache.get.assert_called_once_with("test-request-id")
+    mock_tts_cache.get.assert_called_once_with(
+        "test-request-id", session_id="test-session-123"
+    )
 
 
 def test_fetch_tts_audio_not_found(client, mock_app):
@@ -103,7 +108,10 @@ def test_fetch_tts_audio_not_found(client, mock_app):
     mock_app.dependency_overrides[get_token_service] = lambda: mock_token_service
     mock_app.dependency_overrides[get_tts_cache] = lambda: mock_tts_cache
 
-    headers = {"Authorization": "Bearer valid_token"}
+    headers = {
+        "Authorization": "Bearer valid_token",
+        "X-Client-Key": "test-client-key-do-not-use-in-production",
+    }
     response = client.get("/tts/unknown-request-id", headers=headers)
 
     assert response.status_code == 404
@@ -136,7 +144,10 @@ def test_fetch_tts_audio_expired(client, mock_app):
     mock_app.dependency_overrides[get_token_service] = lambda: mock_token_service
     mock_app.dependency_overrides[get_tts_cache] = lambda: mock_tts_cache
 
-    headers = {"Authorization": "Bearer valid_token"}
+    headers = {
+        "Authorization": "Bearer valid_token",
+        "X-Client-Key": "test-client-key-do-not-use-in-production",
+    }
     response = client.get("/tts/expired-request-id", headers=headers)
 
     assert response.status_code == 404
@@ -151,7 +162,10 @@ def test_fetch_tts_audio_missing_auth_header(client, mock_app):
     AC #6: Missing token returns 401 with envelope-wrapped error.
     """
     # No Authorization header provided
-    response = client.get("/tts/some-request-id")
+    response = client.get(
+        "/tts/some-request-id",
+        headers={"X-Client-Key": "test-client-key-do-not-use-in-production"},
+    )
 
     assert response.status_code == 401
     json_resp = response.json()
@@ -164,7 +178,10 @@ def test_fetch_tts_audio_invalid_auth_format(client, mock_app):
 
     AC #6: Invalid auth header format returns 401.
     """
-    headers = {"Authorization": "InvalidFormat token_here"}
+    headers = {
+        "Authorization": "InvalidFormat token_here",
+        "X-Client-Key": "test-client-key-do-not-use-in-production",
+    }
     response = client.get("/tts/some-request-id", headers=headers)
 
     assert response.status_code == 401
@@ -188,7 +205,10 @@ def test_fetch_tts_audio_invalid_token(client, mock_app):
 
     mock_app.dependency_overrides[get_token_service] = lambda: mock_token_service
 
-    headers = {"Authorization": "Bearer invalid_or_expired_token"}
+    headers = {
+        "Authorization": "Bearer invalid_or_expired_token",
+        "X-Client-Key": "test-client-key-do-not-use-in-production",
+    }
     response = client.get("/tts/some-request-id", headers=headers)
 
     assert response.status_code == 401
@@ -219,7 +239,10 @@ def test_fetch_tts_audio_valid_token_proceeds(client, mock_audio_bytes, mock_app
     mock_app.dependency_overrides[get_token_service] = lambda: mock_token_service
     mock_app.dependency_overrides[get_tts_cache] = lambda: mock_tts_cache
 
-    headers = {"Authorization": "Bearer valid_token"}
+    headers = {
+        "Authorization": "Bearer valid_token",
+        "X-Client-Key": "test-client-key-do-not-use-in-production",
+    }
     response = client.get("/tts/valid-request-id", headers=headers)
 
     assert response.status_code == 200
@@ -227,7 +250,9 @@ def test_fetch_tts_audio_valid_token_proceeds(client, mock_audio_bytes, mock_app
 
     # Verify token was verified and cache was accessed
     mock_token_service.verify_token.assert_called_once_with("valid_token")
-    mock_tts_cache.get.assert_called_once_with("valid-request-id")
+    mock_tts_cache.get.assert_called_once_with(
+        "valid-request-id", session_id="test-session-123"
+    )
 
 
 def test_fetch_tts_audio_content_type_audio_mpeg(client, mock_audio_bytes, mock_app):
@@ -249,7 +274,10 @@ def test_fetch_tts_audio_content_type_audio_mpeg(client, mock_audio_bytes, mock_
     mock_app.dependency_overrides[get_token_service] = lambda: mock_token_service
     mock_app.dependency_overrides[get_tts_cache] = lambda: mock_tts_cache
 
-    headers = {"Authorization": "Bearer valid_token"}
+    headers = {
+        "Authorization": "Bearer valid_token",
+        "X-Client-Key": "test-client-key-do-not-use-in-production",
+    }
     response = client.get("/tts/test-request-id", headers=headers)
 
     assert response.status_code == 200
@@ -275,7 +303,10 @@ def test_fetch_tts_audio_error_responses_include_request_id(client, mock_app):
     mock_app.dependency_overrides[get_token_service] = lambda: mock_token_service
     mock_app.dependency_overrides[get_tts_cache] = lambda: mock_tts_cache
 
-    headers = {"Authorization": "Bearer valid_token"}
+    headers = {
+        "Authorization": "Bearer valid_token",
+        "X-Client-Key": "test-client-key-do-not-use-in-production",
+    }
     response = client.get("/tts/missing-id", headers=headers)
 
     assert response.status_code == 404
@@ -297,7 +328,10 @@ def test_fetch_tts_audio_401_includes_envelope_format(client, mock_app):
 
     mock_app.dependency_overrides[get_token_service] = lambda: mock_token_service
 
-    headers = {"Authorization": "Bearer invalid_token"}
+    headers = {
+        "Authorization": "Bearer invalid_token",
+        "X-Client-Key": "test-client-key-do-not-use-in-production",
+    }
     response = client.get("/tts/some-id", headers=headers)
 
     assert response.status_code == 401

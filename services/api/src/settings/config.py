@@ -39,7 +39,15 @@ class Settings(BaseSettings):
     version: str = "0.1.0"
     debug: bool = False
     secret_key: str = Field(default="", min_length=1)  # REQUIRED - must be non-empty
+    client_api_key: str = Field(default="")  # REQUIRED when debug is false
     session_ttl_minutes: int = 60
+    max_sessions: int = 500
+    max_audio_bytes: int = 10 * 1024 * 1024
+    max_transcript_chars: int = 8000
+    rate_limit_session_start_per_minute: int = 10
+    rate_limit_turn_per_minute_ip: int = 20
+    rate_limit_turn_per_minute_session: int = 10
+    rate_limit_failed_key_per_minute: int = 20
     deepgram_api_key: str = Field(default="")  # REQUIRED at runtime for /turn endpoint
     stt_timeout_seconds: int = 30
     groq_api_key: str = Field(default="")  # REQUIRED at runtime for /turn endpoint

@@ -11,4 +11,7 @@ abstract class Environment {
 
   /// Production environment.
   static const String production = hosted;
+
+  /// Companion-app key injected at build time. Never hardcode the live value.
+  static const String clientApiKey = String.fromEnvironment('CLIENT_API_KEY');
 }

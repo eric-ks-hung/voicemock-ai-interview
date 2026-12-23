@@ -2,9 +2,14 @@
 
 import logging
 import time
-from fastapi import APIRouter, Depends, File, Form, UploadFile, Header
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile, Header
 
 from src.api.dependencies import RequestContext, get_request_context
+from src.api.dependencies.abuse import (
+    rate_limit_turn_ip,
+    rate_limit_turn_session,
+    require_client_key,
+)
 from src.api.dependencies.shared_services import (
     get_session_store,
     get_token_service,
@@ -21,6 +26,7 @@ from src.domain.session_state import TurnRecord
 from src.services import process_turn, TurnProcessingError, TTSCache, SafetyFilter
 from src.security import SessionTokenService
 from src.services import SessionStore
+from src.settings.config import get_settings
 
 
 router = APIRouter(tags=["Turn Management"])
@@ -34,6 +40,7 @@ router = APIRouter(tags=["Turn Management"])
     description="Upload audio answer to be transcribed and processed through the interview pipeline.",
 )
 async def submit_turn(
+    request: Request,
     audio: UploadFile | None = File(
         None, description="Recorded audio file (optional if transcript provided)"
     ),
@@ -47,6 +54,8 @@ async def submit_turn(
     token_service: SessionTokenService = Depends(get_token_service),
     tts_cache: TTSCache = Depends(get_tts_cache),
     safety_filter: SafetyFilter = Depends(get_safety_filter),
+    _: None = Depends(require_client_key),
+    __: None = Depends(rate_limit_turn_ip),
 ) -> TurnResponse:
     """
     Submit a turn (audio answer) for processing.
@@ -133,6 +142,21 @@ async def submit_turn(
             request_id=ctx.request_id,
         )
 
+    if session.status == "completed" or session.turn_count >= session.question_count:
+        return ApiEnvelope(
+            data=None,
+            error=ApiError(
+                stage="upload",
+                code="session_complete",
+                message_safe="This interview session is already complete",
+                retryable=False,
+            ),
+            request_id=ctx.request_id,
+        )
+
+    rate_limit_turn_session(session_id)
+    settings = get_settings()
+
     # Validate input: either audio or transcript is required
     if not audio and not transcript:
         return ApiEnvelope(
@@ -145,6 +169,39 @@ async def submit_turn(
             ),
             request_id=ctx.request_id,
         )
+
+    if transcript is not None and len(transcript) > settings.max_transcript_chars:
+        return ApiEnvelope(
+            data=None,
+            error=ApiError(
+                stage="upload",
+                code="transcript_too_long",
+                message_safe="Transcript exceeds the maximum allowed length",
+                retryable=False,
+                details={"max_chars": settings.max_transcript_chars},
+            ),
+            request_id=ctx.request_id,
+        )
+
+    content_length = request.headers.get("content-length")
+    if content_length is not None:
+        try:
+            # Multipart framing adds overhead, so allow 1 MiB above the audio cap.
+            # nginx already rejects VoiceMock bodies larger than 12 MiB.
+            if int(content_length) > settings.max_audio_bytes + (1024 * 1024):
+                return ApiEnvelope(
+                    data=None,
+                    error=ApiError(
+                        stage="upload",
+                        code="file_too_large",
+                        message_safe="The uploaded file exceeds the size limit",
+                        retryable=False,
+                        details={"max_size_mb": 10},
+                    ),
+                    request_id=ctx.request_id,
+                )
+        except ValueError:
+            pass
 
     # Validate audio file if provided
     audio_bytes = None
@@ -173,6 +230,18 @@ async def submit_turn(
                     code="invalid_audio",
                     message_safe="Audio file is empty",
                     retryable=False,
+                ),
+                request_id=ctx.request_id,
+            )
+        if len(audio_bytes) > settings.max_audio_bytes:
+            return ApiEnvelope(
+                data=None,
+                error=ApiError(
+                    stage="upload",
+                    code="file_too_large",
+                    message_safe="The uploaded file exceeds the size limit",
+                    retryable=False,
+                    details={"max_size_mb": 10},
                 ),
                 request_id=ctx.request_id,
             )
@@ -226,11 +295,11 @@ async def submit_turn(
             )
         )
 
-        # Detect session completion
+        # Detect session completion using the mutated session copy
         is_complete = session.turn_count >= session.question_count
         new_status = "completed" if is_complete else session.status
 
-        # Save session state changes
+        # Save session state changes, including the incremented turn_count
         session_store.update_session(
             session_id,
             turn_count=session.turn_count,

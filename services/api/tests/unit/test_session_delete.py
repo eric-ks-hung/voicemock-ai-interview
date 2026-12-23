@@ -54,7 +54,10 @@ def test_delete_session_success_returns_deleted_true(client: TestClient, app: Fa
 
     response = client.delete(
         "/session/session-123",
-        headers={"Authorization": "Bearer valid-token"},
+        headers={
+            "Authorization": "Bearer valid-token",
+            "X-Client-Key": "test-client-key-do-not-use-in-production",
+        },
     )
 
     assert response.status_code == 200
@@ -83,7 +86,10 @@ def test_delete_session_not_found_returns_404(client: TestClient, app: FastAPI):
 
     response = client.delete(
         "/session/missing-session",
-        headers={"Authorization": "Bearer valid-token"},
+        headers={
+            "Authorization": "Bearer valid-token",
+            "X-Client-Key": "test-client-key-do-not-use-in-production",
+        },
     )
 
     assert response.status_code == 404
@@ -107,7 +113,10 @@ def test_delete_session_unauthorized_returns_401(client: TestClient, app: FastAP
 
     response = client.delete(
         "/session/session-123",
-        headers={"Authorization": "Bearer invalid-token"},
+        headers={
+            "Authorization": "Bearer invalid-token",
+            "X-Client-Key": "test-client-key-do-not-use-in-production",
+        },
     )
 
     assert response.status_code == 401
@@ -139,7 +148,10 @@ def test_delete_session_removes_session_data_from_store(
 
     response = client.delete(
         "/session/session-abc",
-        headers={"Authorization": "Bearer valid-token"},
+        headers={
+            "Authorization": "Bearer valid-token",
+            "X-Client-Key": "test-client-key-do-not-use-in-production",
+        },
     )
 
     assert response.status_code == 200
@@ -166,7 +178,10 @@ def test_delete_session_includes_x_request_id_header():
 
     response = client.delete(
         "/session/session-123",
-        headers={"Authorization": "Bearer valid-token"},
+        headers={
+            "Authorization": "Bearer valid-token",
+            "X-Client-Key": "test-client-key-do-not-use-in-production",
+        },
     )
 
     assert response.headers.get("x-request-id") is not None

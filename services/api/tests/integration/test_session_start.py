@@ -5,6 +5,7 @@ import uuid
 from httpx import AsyncClient, ASGITransport
 
 from src.main import app
+from tests.conftest import CLIENT_KEY_HEADERS
 
 
 @pytest.mark.asyncio
@@ -15,6 +16,7 @@ async def test_session_start_returns_200_with_valid_request():
     ) as client:
         response = await client.post(
             "/session/start",
+            headers=CLIENT_KEY_HEADERS,
             json={
                 "role": "Software Engineer",
                 "interview_type": "behavioral",
@@ -34,6 +36,7 @@ async def test_session_start_response_follows_envelope_format():
     ) as client:
         response = await client.post(
             "/session/start",
+            headers=CLIENT_KEY_HEADERS,
             json={
                 "role": "Product Manager",
                 "interview_type": "technical",
@@ -59,6 +62,7 @@ async def test_session_start_response_contains_required_fields():
     ) as client:
         response = await client.post(
             "/session/start",
+            headers=CLIENT_KEY_HEADERS,
             json={
                 "role": "Data Scientist",
                 "interview_type": "behavioral",
@@ -83,6 +87,7 @@ async def test_session_id_is_valid_uuid_format():
     ) as client:
         response = await client.post(
             "/session/start",
+            headers=CLIENT_KEY_HEADERS,
             json={
                 "role": "DevOps Engineer",
                 "interview_type": "technical",
@@ -106,6 +111,7 @@ async def test_session_token_is_non_empty_string():
     ) as client:
         response = await client.post(
             "/session/start",
+            headers=CLIENT_KEY_HEADERS,
             json={
                 "role": "Backend Developer",
                 "interview_type": "behavioral",
@@ -129,6 +135,7 @@ async def test_opening_prompt_is_contextually_relevant():
     ) as client:
         response = await client.post(
             "/session/start",
+            headers=CLIENT_KEY_HEADERS,
             json={
                 "role": "Frontend Developer",
                 "interview_type": "behavioral",
@@ -153,6 +160,7 @@ async def test_request_id_header_matches_body():
     ) as client:
         response = await client.post(
             "/session/start",
+            headers=CLIENT_KEY_HEADERS,
             json={
                 "role": "QA Engineer",
                 "interview_type": "technical",
@@ -176,6 +184,7 @@ async def test_422_returned_for_missing_required_fields():
     ) as client:
         response = await client.post(
             "/session/start",
+            headers=CLIENT_KEY_HEADERS,
             json={
                 "role": "Software Engineer",
                 # Missing interview_type and difficulty
@@ -193,6 +202,7 @@ async def test_422_returned_for_invalid_difficulty_value():
     ) as client:
         response = await client.post(
             "/session/start",
+            headers=CLIENT_KEY_HEADERS,
             json={
                 "role": "Software Engineer",
                 "interview_type": "behavioral",
@@ -212,6 +222,7 @@ async def test_422_response_follows_envelope_format():
     ) as client:
         response = await client.post(
             "/session/start",
+            headers=CLIENT_KEY_HEADERS,
             json={
                 "role": "",  # Empty string violates min_length=1
                 "interview_type": "behavioral",

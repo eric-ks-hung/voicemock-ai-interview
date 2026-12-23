@@ -19,22 +19,25 @@ class TTSCache:
             ttl_seconds: Time-to-live for cached audio in seconds
                 (default: 300 = 5 minutes)
         """
-        self._cache: dict[str, tuple[bytes, float]] = {}
+        self._cache: dict[str, tuple[str, bytes, float]] = {}
         self._lock = Lock()
         self._ttl_seconds = ttl_seconds
 
-    def store(self, request_id: str, audio_bytes: bytes) -> None:
+    def store(
+        self, request_id: str, audio_bytes: bytes, session_id: str = ""
+    ) -> None:
         """Store audio bytes in the cache with a timestamp.
 
         Args:
             request_id: Unique request identifier (cache key)
             audio_bytes: Raw audio data to cache
+            session_id: Session that owns this audio clip
         """
         timestamp = time.time()
         with self._lock:
-            self._cache[request_id] = (audio_bytes, timestamp)
+            self._cache[request_id] = (session_id, audio_bytes, timestamp)
 
-    def get(self, request_id: str) -> Optional[bytes]:
+    def get(self, request_id: str, session_id: str | None = None) -> Optional[bytes]:
         """Retrieve audio bytes from the cache if not expired.
 
         This method performs lazy cleanup: expired entries are removed
@@ -42,6 +45,7 @@ class TTSCache:
 
         Args:
             request_id: Unique request identifier (cache key)
+            session_id: When set, audio is returned only for the owning session
 
         Returns:
             Audio bytes if found and not expired, None otherwise
@@ -50,13 +54,16 @@ class TTSCache:
             if request_id not in self._cache:
                 return None
 
-            audio_bytes, timestamp = self._cache[request_id]
+            stored_session_id, audio_bytes, timestamp = self._cache[request_id]
             current_time = time.time()
 
             # Check if entry has expired
             if current_time - timestamp > self._ttl_seconds:
                 # Remove expired entry
                 del self._cache[request_id]
+                return None
+
+            if session_id is not None and stored_session_id != session_id:
                 return None
 
             return audio_bytes
@@ -74,7 +81,7 @@ class TTSCache:
         expired_keys = []
 
         with self._lock:
-            for request_id, (_, timestamp) in self._cache.items():
+            for request_id, (_, _, timestamp) in self._cache.items():
                 if current_time - timestamp > self._ttl_seconds:
                     expired_keys.append(request_id)
 

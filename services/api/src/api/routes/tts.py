@@ -4,6 +4,7 @@ import logging
 from fastapi import APIRouter, Depends, Header, Response
 
 from src.api.dependencies import RequestContext, get_request_context
+from src.api.dependencies.abuse import require_client_key
 from src.api.dependencies.shared_services import (
     get_token_service,
     get_tts_cache,
@@ -73,6 +74,7 @@ async def fetch_tts_audio(
     ctx: RequestContext = Depends(get_request_context),
     token_service: SessionTokenService = Depends(get_token_service),
     tts_cache: TTSCache = Depends(get_tts_cache),
+    _: None = Depends(require_client_key),
 ) -> Response:
     """
     Fetch TTS audio by request ID.
@@ -156,7 +158,7 @@ async def fetch_tts_audio(
         )
 
     # Attempt to retrieve audio from cache
-    audio_bytes = tts_cache.get(request_id)
+    audio_bytes = tts_cache.get(request_id, session_id=token_session_id)
 
     if audio_bytes is None:
         logger.warning(f"TTS audio not found or expired for request_id: {request_id}")

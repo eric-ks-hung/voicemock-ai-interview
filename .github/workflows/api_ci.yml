@@ -41,5 +41,7 @@ jobs:
         env:
           DEEPGRAM_API_KEY: "dummy_key_for_testing"
           GROQ_API_KEY: "dummy_key_for_testing"
+          CLIENT_API_KEY: "dummy_key_for_testing"
+          SECRET_KEY: "test-secret-key-do-not-use-in-production-32chars"
         run: |
           pytest
