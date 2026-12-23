@@ -24,6 +24,10 @@ migrate_working_dir/
 *.ipr
 *.iws
 .idea/
+# Share Android Studio Flutter run configurations for the mobile app
+!apps/mobile/.idea/
+apps/mobile/.idea/*
+!apps/mobile/.idea/runConfigurations/
 
 # VS Code settings
 .vscode/
