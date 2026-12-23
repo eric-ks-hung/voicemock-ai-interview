@@ -113,3 +113,7 @@ app.*.map.json
 
 # Generated l10n files
 lib/l10n/gen/
+
+# Local dart-define secrets (keep examples)
+dart_defines.json
+!dart_defines.json.example
